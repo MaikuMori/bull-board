@@ -145,6 +145,12 @@ export interface FlowNode {
 
 export type QueueType = 'bull' | 'bullmq';
 
+export interface SearchMeta {
+  query: string;
+  scannedCount: number;
+  hasMore: boolean;
+}
+
 export interface AppQueue {
   delimiter: string;
   name: string;
@@ -160,6 +166,7 @@ export interface AppQueue {
   isPaused: boolean;
   type: QueueType;
   globalConcurrency: number | null;
+  searchMeta?: SearchMeta;
 }
 
 export type HTTPMethod = 'get' | 'post' | 'put' | 'patch';

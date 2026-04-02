@@ -23,13 +23,15 @@ export class Api {
     status,
     page,
     jobsPerPage,
+    search,
   }: {
     activeQueue?: string;
     status?: Status;
     page: string;
     jobsPerPage: number;
+    search?: string;
   }): Promise<GetQueuesResponse> {
-    return this.axios.get(`/queues`, { params: { activeQueue, status, page, jobsPerPage } });
+    return this.axios.get(`/queues`, { params: { activeQueue, status, page, jobsPerPage, search } });
   }
 
   public retryAll(queueName: string, status: JobRetryStatus): Promise<void> {

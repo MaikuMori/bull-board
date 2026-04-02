@@ -42,6 +42,8 @@ export function useQueues(): Omit<QueuesState, 'updateQueues'> & { actions: Queu
   const { queues, loading, updateQueues: setState } = useQueuesStore((state) => state);
   const { openConfirm } = useConfirm();
 
+  const searchTerm = query.get('search') || undefined;
+
   const updateQueues = useCallback(
     () =>
       api
@@ -50,6 +52,7 @@ export function useQueues(): Omit<QueuesState, 'updateQueues'> & { actions: Queu
           status: activeQueueName ? selectedStatuses[activeQueueName] : undefined,
           page: query.get('page') || '1',
           jobsPerPage,
+          search: searchTerm,
         })
         .then((data) => {
           setState(
@@ -61,7 +64,7 @@ export function useQueues(): Omit<QueuesState, 'updateQueues'> & { actions: Queu
         })
         // eslint-disable-next-line no-console
         .catch((error) => console.error('Failed to poll', error)),
-    [activeQueueName, jobsPerPage, selectedStatuses]
+    [activeQueueName, jobsPerPage, selectedStatuses, searchTerm]
   );
 
   const pollQueues = () =>

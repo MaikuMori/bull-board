@@ -7,6 +7,7 @@ import { Pagination } from '../../components/Pagination/Pagination';
 import { QueueActions } from '../../components/QueueActions/QueueActions';
 import { QueueDropdownActions } from '../../components/QueueDropdownActions/QueueDropdownActions';
 import { StatusMenu } from '../../components/StatusMenu/StatusMenu';
+import { SearchBar } from '../../components/SearchBar/SearchBar';
 import { StickyHeader } from '../../components/StickyHeader/StickyHeader';
 import { useActiveQueue } from '../../hooks/useActiveQueue';
 import { useJob } from '../../hooks/useJob';
@@ -71,6 +72,7 @@ export const QueuePage = () => {
                 />
               )}
             </>
+            <SearchBar />
             <Pagination pageCount={queue.pagination.pageCount} />
           </>
         }

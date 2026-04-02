@@ -415,6 +415,7 @@ __metadata:
     bullmq: "npm:^5.67.3"
     ioredis: "npm:^5.9.2"
     jest: "npm:^30.2.0"
+    liqe: "npm:^3.8.0"
     redis-info: "npm:^3.1.0"
     supertest: "npm:^7.2.2"
   peerDependencies:
@@ -8500,6 +8501,16 @@ __metadata:
   languageName: node
   linkType: hard
 
+"liqe@npm:^3.8.0":
+  version: 3.8.5
+  resolution: "liqe@npm:3.8.5"
+  dependencies:
+    nearley: "npm:^2.20.1"
+    ts-error: "npm:^1.0.6"
+  checksum: 10c0/6f1f3300480e1ca556b7e32b1f4445df9d5cbefac893ea7fd094e04fe0393fcd9bd15083f14f996b5bc396be73bdddf96aa07e36a03581143f10d7cc3c2a2cf6
+  languageName: node
+  linkType: hard
+
 "load-esm@npm:1.0.3":
   version: 1.0.3
   resolution: "load-esm@npm:1.0.3"
@@ -11345,6 +11356,13 @@ __metadata:
     "@rspack/core":
       optional: true
   checksum: 10c0/501518ed8d461d3c7890f943db26c1ab8fd3cd4660d29c1a24344f737e9ce9fc20ae9c9fccd7a41b9298e146d9311c30b29e2a7899afe5efade35d8356e53e8b
+  languageName: node
+  linkType: hard
+
+"ts-error@npm:^1.0.6":
+  version: 1.0.6
+  resolution: "ts-error@npm:1.0.6"
+  checksum: 10c0/c46994b0b88eae75d676ab18edcdb3e6c309abb39d8169c2d15286d10f4fc7bfc58c537a81f3efe24701e840247b5e79ac8e21a7335327811a07cfc33f69a72f
   languageName: node
   linkType: hard
 

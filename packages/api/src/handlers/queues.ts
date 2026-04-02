@@ -7,9 +7,12 @@ import {
   JobStatus,
   Pagination,
   QueueJob,
+  SearchMeta,
   Status,
 } from '../../typings/app';
 import { BaseAdapter } from '../queueAdapters/base';
+import { LiqeSearchEngine } from '../search/liqeSearchEngine';
+import { DEFAULT_MAX_SCAN_COUNT, SearchEngine } from '../search/searchEngine';
 
 export const formatJob = (job: QueueJob, queue: BaseAdapter): AppJob => {
   const jobProps = job.toJSON();
@@ -58,10 +61,74 @@ function getPagination(
   };
 }
 
+async function getJobsWithSearch(
+  queue: BaseAdapter,
+  status: JobStatus[],
+  searchQuery: string,
+  searchEngine: SearchEngine,
+  jobsPerPage: number,
+  currentPage: number,
+  maxScanCount: number
+): Promise<{ jobs: AppJob[]; pagination: Pagination; searchMeta: SearchMeta }> {
+  const matchingJobs: AppJob[] = [];
+  const batchSize = Math.max(jobsPerPage * 3, 50);
+  let cursor = 0;
+  let scannedCount = 0;
+  let totalMatches = 0;
+  const skipCount = (currentPage - 1) * jobsPerPage;
+
+  while (scannedCount < maxScanCount) {
+    const batch = await queue.getJobs(status, cursor, cursor + batchSize - 1);
+
+    if (!batch || batch.length === 0) break;
+
+    for (const job of batch) {
+      if (!job) continue;
+      scannedCount++;
+
+      const appJob = formatJob(job, queue);
+      if (searchEngine.matches(appJob, searchQuery)) {
+        totalMatches++;
+        if (totalMatches > skipCount && matchingJobs.length < jobsPerPage) {
+          matchingJobs.push(appJob);
+        }
+      }
+    }
+
+    cursor += batchSize;
+
+    // If we filled the page and scanned past what we need for pagination count, stop
+    if (matchingJobs.length >= jobsPerPage && totalMatches > skipCount + jobsPerPage) {
+      break;
+    }
+
+    // End of available jobs
+    if (batch.length < batchSize) break;
+  }
+
+  const hasMore = scannedCount >= maxScanCount;
+
+  return {
+    jobs: matchingJobs,
+    pagination: {
+      pageCount: Math.max(1, Math.ceil(totalMatches / jobsPerPage)),
+      range: { start: skipCount, end: skipCount + matchingJobs.length - 1 },
+    },
+    searchMeta: {
+      query: searchQuery,
+      scannedCount,
+      hasMore,
+    },
+  };
+}
+
 async function getAppQueues(
   pairs: [string, BaseAdapter][],
   query: Record<string, any>
 ): Promise<AppQueue[]> {
+  const searchQuery = query.search ? String(query.search).trim() : '';
+  const searchEngine = searchQuery ? new LiqeSearchEngine() : null;
+
   return Promise.all(
     pairs.map(async ([queueName, queue]) => {
       const isActiveQueue = decodeURIComponent(query.activeQueue) === queueName;
@@ -77,10 +144,30 @@ async function getAppQueues(
       const isPaused = await queue.isPaused();
       const globalConcurrency = await queue.getGlobalConcurrency();
 
-      const pagination = getPagination(status, counts, currentPage, jobsPerPage);
-      const jobs = isActiveQueue
-        ? await queue.getJobs(status, pagination.range.start, pagination.range.end)
-        : [];
+      let jobs: AppJob[];
+      let pagination: Pagination;
+      let searchMeta: SearchMeta | undefined;
+
+      if (isActiveQueue && searchQuery && searchEngine) {
+        const searchResult = await getJobsWithSearch(
+          queue,
+          status,
+          searchQuery,
+          searchEngine,
+          jobsPerPage,
+          currentPage,
+          DEFAULT_MAX_SCAN_COUNT
+        );
+        jobs = searchResult.jobs;
+        pagination = searchResult.pagination;
+        searchMeta = searchResult.searchMeta;
+      } else {
+        pagination = getPagination(status, counts, currentPage, jobsPerPage);
+        const rawJobs = isActiveQueue
+          ? await queue.getJobs(status, pagination.range.start, pagination.range.end)
+          : [];
+        jobs = rawJobs.filter(Boolean).map((job) => formatJob(job, queue));
+      }
 
       return {
         name: queueName,
@@ -88,7 +175,7 @@ async function getAppQueues(
         description: queue.getDescription() || undefined,
         statuses: queue.getStatuses(),
         counts: counts as Record<Status, number>,
-        jobs: jobs.filter(Boolean).map((job) => formatJob(job, queue)),
+        jobs,
         pagination,
         readOnlyMode: queue.readOnlyMode,
         allowRetries: queue.allowRetries,
@@ -97,6 +184,7 @@ async function getAppQueues(
         type: queue.type,
         delimiter: queue.delimiter,
         globalConcurrency,
+        searchMeta,
       };
     })
   );

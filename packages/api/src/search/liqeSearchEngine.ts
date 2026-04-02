@@ -1,0 +1,102 @@
+import { parse, test as liqeTest } from 'liqe';
+import type { AppJob } from '../../typings/app';
+import { DEFAULT_SEARCHABLE_FIELDS, SearchEngine } from './searchEngine';
+
+function isLiqeSyntax(query: string): boolean {
+  return /\b(AND|OR|NOT)\b|[:"*()]/.test(query);
+}
+
+function stringify(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  if (typeof value === 'string') return value;
+  if (typeof value === 'object') {
+    try {
+      return JSON.stringify(value);
+    } catch {
+      return String(value);
+    }
+  }
+  return String(value);
+}
+
+function flattenObject(obj: unknown, prefix = ''): Record<string, string> {
+  const result: Record<string, string> = {};
+  if (obj === null || obj === undefined) return result;
+  if (typeof obj !== 'object') {
+    result[prefix] = String(obj);
+    return result;
+  }
+  if (Array.isArray(obj)) {
+    result[prefix] = JSON.stringify(obj);
+    return result;
+  }
+  for (const [key, value] of Object.entries(obj as Record<string, unknown>)) {
+    const fullKey = prefix ? `${prefix}.${key}` : key;
+    if (value !== null && value !== undefined && typeof value === 'object' && !Array.isArray(value)) {
+      Object.assign(result, flattenObject(value, fullKey));
+    } else {
+      result[fullKey] = stringify(value);
+    }
+  }
+  return result;
+}
+
+function jobToSearchableRecord(
+  job: AppJob,
+  fields: Array<keyof AppJob>
+): Record<string, string> {
+  const record: Record<string, string> = {};
+  for (const field of fields) {
+    const value = job[field];
+    if (value === undefined || value === null) continue;
+
+    if (typeof value === 'object') {
+      const flattened = flattenObject(value, field);
+      Object.assign(record, flattened);
+      // Also keep the top-level field as stringified for unscoped search
+      record[field] = stringify(value);
+    } else {
+      record[field] = String(value);
+    }
+  }
+  return record;
+}
+
+function simpleTextMatch(job: AppJob, query: string, fields: Array<keyof AppJob>): boolean {
+  const lowerQuery = query.toLowerCase();
+  for (const field of fields) {
+    const value = job[field];
+    if (value === undefined || value === null) continue;
+    if (stringify(value).toLowerCase().includes(lowerQuery)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export class LiqeSearchEngine implements SearchEngine {
+  private fields: Array<keyof AppJob>;
+
+  constructor(fields?: Array<keyof AppJob>) {
+    this.fields = fields || DEFAULT_SEARCHABLE_FIELDS;
+  }
+
+  matches(job: AppJob, query: string): boolean {
+    if (!query || !query.trim()) return true;
+
+    const trimmed = query.trim();
+
+    if (!isLiqeSyntax(trimmed)) {
+      return simpleTextMatch(job, trimmed, this.fields);
+    }
+
+    try {
+      const ast = parse(trimmed);
+      const record = jobToSearchableRecord(job, this.fields);
+      return liqeTest(ast, record);
+    } catch {
+      // Parse error — fall back to simple text search
+      return simpleTextMatch(job, trimmed, this.fields);
+    }
+  }
+}

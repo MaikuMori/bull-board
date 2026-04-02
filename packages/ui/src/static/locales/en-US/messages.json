@@ -94,6 +94,12 @@
         "RESUME_ALL": "Are you sure that you want to resume all queues?"
       }
     },
+    "SEARCH": {
+      "PLACEHOLDER": "Search jobs (e.g. data.userId:\"123\")",
+      "INCOMPLETE_RESULTS": "Results may be incomplete. Scanned {{scanned}} jobs.",
+      "NO_RESULTS": "No jobs match your search.",
+      "CLEAR": "Clear search"
+    },
     "STATUS": {
       "LATEST": "Latest",
       "ACTIVE": "Active",
