@@ -1,9 +1,22 @@
 import { parse, test as liqeTest } from 'liqe';
 import type { AppJob } from '../../typings/app';
-import { DEFAULT_SEARCHABLE_FIELDS, SearchEngine } from './searchEngine';
+import { DEFAULT_SEARCHABLE_FIELDS, FIELD_ALIASES, SearchEngine } from './searchEngine';
 
 function isLiqeSyntax(query: string): boolean {
   return /\b(AND|OR|NOT)\b|[:"*()]/.test(query);
+}
+
+/**
+ * Rewrite field aliases in the query string so users can type e.g. `error:"timeout"`
+ * and it gets mapped to `failedReason:"timeout"` before Liqe parses it.
+ */
+function rewriteAliases(query: string): string {
+  for (const [alias, realField] of Object.entries(FIELD_ALIASES)) {
+    // Match alias followed by : (field query syntax), case-insensitive
+    const pattern = new RegExp(`\\b${alias}:`, 'gi');
+    query = query.replace(pattern, `${realField}:`);
+  }
+  return query;
 }
 
 function stringify(value: unknown): string {
@@ -91,7 +104,8 @@ export class LiqeSearchEngine implements SearchEngine {
     }
 
     try {
-      const ast = parse(trimmed);
+      const rewritten = rewriteAliases(trimmed);
+      const ast = parse(rewritten);
       const record = jobToSearchableRecord(job, this.fields);
       return liqeTest(ast, record);
     } catch {

@@ -6,11 +6,21 @@ export interface SearchEngine {
 }
 
 export const DEFAULT_SEARCHABLE_FIELDS: Array<keyof AppJob> = [
+  'id',
   'name',
   'data',
   'returnValue',
   'failedReason',
   'stacktrace',
 ];
+
+/** User-friendly aliases mapped to actual AppJob field names */
+export const FIELD_ALIASES: Record<string, keyof AppJob> = {
+  error: 'failedReason',
+  err: 'failedReason',
+  result: 'returnValue',
+  return: 'returnValue',
+  stack: 'stacktrace',
+};
 
 export const DEFAULT_MAX_SCAN_COUNT = 2000;
