@@ -7,14 +7,25 @@ function isLiqeSyntax(query: string): boolean {
 }
 
 /**
- * Rewrite field aliases in the query string so users can type e.g. `error:"timeout"`
- * and it gets mapped to `failedReason:"timeout"` before Liqe parses it.
+ * Rewrite field aliases in the query string so users can type e.g.
+ * `jobData.olvId:"123"` and it gets mapped to `data.olvId:"123"`,
+ * or `error:"timeout"` → `failedReason:"timeout"`.
  */
 function rewriteAliases(query: string): string {
-  for (const [alias, realField] of Object.entries(FIELD_ALIASES)) {
-    // Match alias followed by : (field query syntax), case-insensitive
-    const pattern = new RegExp(`\\b${alias}:`, 'gi');
-    query = query.replace(pattern, `${realField}:`);
+  // Sort aliases longest-first so "jobData." matches before "jobData"
+  const sorted = Object.entries(FIELD_ALIASES).sort(
+    ([a], [b]) => b.length - a.length
+  );
+  for (const [alias, realField] of sorted) {
+    if (alias.endsWith('.')) {
+      // Dotted prefix alias: jobData.foo → data.foo
+      const pattern = new RegExp(`\\b${alias.slice(0, -1)}\\.`, 'gi');
+      query = query.replace(pattern, realField);
+    } else {
+      // Exact alias: error: → failedReason:
+      const pattern = new RegExp(`\\b${alias}:`, 'gi');
+      query = query.replace(pattern, `${realField}:`);
+    }
   }
   return query;
 }

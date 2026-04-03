@@ -103,9 +103,9 @@
       "HELP_TITLE": "Search syntax",
       "HELP_TEXT": "text search across all fields",
       "HELP_ID": "search by job ID",
-      "HELP_DATA": "search nested job data fields",
-      "HELP_ERROR": "search failed reason (alias for failedReason)",
-      "HELP_RETURN": "search job output / return value",
+      "HELP_DATA": "search nested job data",
+      "HELP_ERROR": "search error / failed reason",
+      "HELP_RETURN": "search return value",
       "HELP_COMBINE": "combine with AND / OR"
     },
     "STATUS": {

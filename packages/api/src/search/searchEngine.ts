@@ -14,8 +14,11 @@ export const DEFAULT_SEARCHABLE_FIELDS: Array<keyof AppJob> = [
   'stacktrace',
 ];
 
-/** User-friendly aliases mapped to actual AppJob field names */
-export const FIELD_ALIASES: Record<string, keyof AppJob> = {
+/** User-friendly aliases mapped to actual AppJob field names.
+ *  These match the labels shown in the bull-board UI. */
+export const FIELD_ALIASES: Record<string, string> = {
+  jobData: 'data',
+  'jobData.': 'data.',
   error: 'failedReason',
   err: 'failedReason',
   result: 'returnValue',

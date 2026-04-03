@@ -87,7 +87,7 @@ export const SearchBar = () => {
             <code>id:123</code> <span>{t('QUEUE.SEARCH.HELP_ID')}</span>
           </div>
           <div className={s.helpSection}>
-            <code>data.userId:&quot;abc&quot;</code> <span>{t('QUEUE.SEARCH.HELP_DATA')}</span>
+            <code>jobData.userId:&quot;abc&quot;</code> <span>{t('QUEUE.SEARCH.HELP_DATA')}</span>
           </div>
           <div className={s.helpSection}>
             <code>error:&quot;timeout&quot;</code> <span>{t('QUEUE.SEARCH.HELP_ERROR')}</span>

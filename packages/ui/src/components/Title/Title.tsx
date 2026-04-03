@@ -1,7 +1,8 @@
 import React from 'react';
 import { useMobileQuery } from '../../hooks/useMobileQuery';
-import s from './Title.module.css';
 import { useActiveQueue } from '../../hooks/useActiveQueue';
+import { SearchBar } from '../SearchBar/SearchBar';
+import s from './Title.module.css';
 
 export const Title = () => {
   const queue = useActiveQueue();
@@ -12,11 +13,9 @@ export const Title = () => {
   return (
     <div className={s.queueTitle}>
       {queue.displayName && (
-        <>
-          <h1 className={s.name}>{queue.displayName}</h1>
-          {queue.description && <p className={s.description}>{queue.description}</p>}
-        </>
+        <h1 className={s.name}>{queue.displayName}</h1>
       )}
+      <SearchBar />
     </div>
   );
 };
