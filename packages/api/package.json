@@ -45,6 +45,7 @@
     "typecheck:bullmq": "tsc -p tsconfig.bullmq-v5.json && tsc -p tsconfig.bullmq-v6.json"
   },
   "dependencies": {
+    "liqe": "^3.8.0",
     "redis-info": "^3.1.0"
   },
   "devDependencies": {

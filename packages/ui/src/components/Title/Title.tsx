@@ -4,6 +4,7 @@ import { useActiveQueue } from '../../hooks/useActiveQueue';
 import { useMobileQuery } from '../../hooks/useMobileQuery';
 import { Button } from '../Button/Button';
 import { InfoIcon } from '../Icons/Info';
+import { SearchBar } from '../SearchBar/SearchBar';
 import s from './Title.module.css';
 
 const QueueInfoModalLazy = React.lazy(() =>
@@ -36,6 +37,9 @@ export const Title = () => {
             >
               <InfoIcon className={s.infoIcon} />
             </Button>
+            <div className={s.search}>
+              <SearchBar />
+            </div>
           </div>
           {queue.description && <p className={s.description}>{queue.description}</p>}
         </>

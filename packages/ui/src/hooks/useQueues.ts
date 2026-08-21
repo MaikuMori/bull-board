@@ -25,7 +25,7 @@ export type QueuesState = {
 };
 
 export function useQueues(): QueuesState & { actions: QueueActions } {
-  const { page } = useSearchParams();
+  const { page, search } = useSearchParams();
   const { t } = useTranslation();
   const api = useApi();
   const queryClient = useQueryClient();
@@ -41,7 +41,13 @@ export function useQueues(): QueuesState & { actions: QueueActions } {
   const { openConfirm } = useConfirm();
 
   const status = activeQueueName ? selectedStatuses[activeQueueName] : undefined;
-  const params = { activeQueue: activeQueueName || undefined, status, page, jobsPerPage };
+  const params = {
+    activeQueue: activeQueueName || undefined,
+    status,
+    page,
+    jobsPerPage,
+    search: search || undefined,
+  };
 
   const { data, isPending, isFetching, isPlaceholderData } = useQuery({
     queryKey: queryKeys.queues.list(params),

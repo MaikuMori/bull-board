@@ -15,6 +15,7 @@ export function parseStatus(value: string | null | undefined): Status | null {
 export interface UISearchParams {
   status: Status | null;
   page: string;
+  search: string;
   raw: URLSearchParams;
 }
 
@@ -23,6 +24,7 @@ export function useSearchParams(): UISearchParams {
   return {
     status: parseStatus(raw.get('status')),
     page: raw.get('page') || '1',
+    search: raw.get('search') || '',
     raw,
   };
 }

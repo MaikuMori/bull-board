@@ -7,9 +7,12 @@ import {
   JobStatus,
   Pagination,
   QueueJob,
+  SearchMeta,
   Status,
 } from '../../typings/app';
 import { BaseAdapter } from '../queueAdapters/base';
+import { LiqeSearchEngine } from '../search/liqeSearchEngine';
+import { DEFAULT_MAX_SCAN_COUNT, SearchEngine } from '../search/searchEngine';
 
 export const formatJob = (job: QueueJob, queue: BaseAdapter): AppJob => {
   const jobProps = job.toJSON();
@@ -60,6 +63,109 @@ function getPagination(
 }
 
 /**
+ * Scan a single status, count matches, and collect page results.
+ */
+async function scanStatus(
+  queue: BaseAdapter,
+  status: JobStatus,
+  searchEngine: SearchEngine,
+  searchQuery: string,
+  maxScanPerStatus: number
+): Promise<{ matches: AppJob[]; matchCount: number; scannedCount: number }> {
+  const matches: AppJob[] = [];
+  const batchSize = 50;
+  let cursor = 0;
+  let scannedCount = 0;
+
+  while (scannedCount < maxScanPerStatus) {
+    const batch = await queue.getJobs([status], cursor, cursor + batchSize - 1);
+    if (!batch || batch.length === 0) break;
+
+    for (const job of batch) {
+      if (!job) continue;
+      scannedCount++;
+      const appJob = formatJob(job, queue);
+      if (searchEngine.matches(appJob, searchQuery)) {
+        matches.push(appJob);
+      }
+    }
+
+    cursor += batchSize;
+    if (batch.length < batchSize) break;
+  }
+
+  return { matches, matchCount: matches.length, scannedCount };
+}
+
+/**
+ * Search across ALL statuses. Returns per-status match counts and
+ * paginated results for the currently viewed status (or all for "latest").
+ */
+async function searchAcrossStatuses(
+  queue: BaseAdapter,
+  allStatuses: JobStatus[],
+  viewStatus: JobStatus[] | 'latest',
+  searchEngine: SearchEngine,
+  searchQuery: string,
+  jobsPerPage: number,
+  currentPage: number,
+  maxScanCount: number
+): Promise<{
+  jobs: AppJob[];
+  pagination: Pagination;
+  searchCounts: Record<string, number>;
+  searchMeta: SearchMeta;
+}> {
+  const maxPerStatus = Math.floor(maxScanCount / allStatuses.length);
+  const searchCounts: Record<string, number> = {};
+  const matchesByStatus: Record<string, AppJob[]> = {};
+  let totalScanned = 0;
+
+  // Scan every status to get match counts
+  for (const status of allStatuses) {
+    const result = await scanStatus(queue, status, searchEngine, searchQuery, maxPerStatus);
+    searchCounts[status] = result.matchCount;
+    matchesByStatus[status] = result.matches;
+    totalScanned += result.scannedCount;
+  }
+
+  // Determine which jobs to show based on selected view
+  let viewJobs: AppJob[];
+  let totalForView: number;
+
+  if (viewStatus === 'latest') {
+    // Combine all matches, take first page worth
+    viewJobs = allStatuses.flatMap((s) => matchesByStatus[s] || []);
+    totalForView = viewJobs.length;
+    viewJobs = viewJobs.slice(0, jobsPerPage);
+  } else {
+    // Show only the selected status
+    const statusKey = viewStatus[0];
+    const allMatches = matchesByStatus[statusKey] || [];
+    totalForView = allMatches.length;
+    const skipCount = (currentPage - 1) * jobsPerPage;
+    viewJobs = allMatches.slice(skipCount, skipCount + jobsPerPage);
+  }
+
+  const isLatest = viewStatus === 'latest';
+  const pageCount = isLatest ? 1 : Math.max(1, Math.ceil(totalForView / jobsPerPage));
+
+  return {
+    jobs: viewJobs,
+    pagination: {
+      pageCount,
+      range: { start: 0, end: viewJobs.length - 1 },
+    },
+    searchCounts,
+    searchMeta: {
+      query: searchQuery,
+      scannedCount: totalScanned,
+      hasMore: totalScanned >= maxScanCount,
+    },
+  };
+}
+
+/**
  * Whether anything is consuming the queue, for the warning the board shows when nothing is.
  * A queue whose Redis is unreachable reports "unknown" rather than taking the whole board down
  * with it, so one bad connection does not cost every other queue its listing.
@@ -78,6 +184,9 @@ async function getAppQueues(
   query: Record<string, any>,
   showWorkers: boolean
 ): Promise<AppQueue[]> {
+  const searchQuery = query.search ? String(query.search).trim() : '';
+  const searchEngine = searchQuery ? new LiqeSearchEngine() : null;
+
   return Promise.all(
     pairs.map(async ([queueName, queue]) => {
       const isActiveQueue = decodeURIComponent(query.activeQueue) === queueName;
@@ -85,8 +194,8 @@ async function getAppQueues(
 
       const jobStatuses = queue.getJobStatuses();
 
-      const status =
-        !isActiveQueue || query.status === 'latest' ? jobStatuses : [query.status as JobStatus];
+      const isLatest = !isActiveQueue || query.status === 'latest';
+      const status = isLatest ? jobStatuses : [query.status as JobStatus];
       const currentPage = +query.page || 1;
 
       const counts = await queue.getJobCounts();
@@ -95,18 +204,45 @@ async function getAppQueues(
       const jobSchedulerCount = await queue.getJobSchedulersCount();
       const hasWorkers = await getHasWorkers(queue, showWorkers);
 
-      const pagination = getPagination(status, counts, currentPage, jobsPerPage);
-      const jobs = isActiveQueue
-        ? await queue.getJobs(status, pagination.range.start, pagination.range.end)
-        : [];
+      let jobs: AppJob[];
+      let pagination: Pagination;
+      let searchMeta: SearchMeta | undefined;
+      let effectiveCounts = counts as Record<Status, number>;
+
+      if (isActiveQueue && searchQuery && searchEngine) {
+        const searchResult = await searchAcrossStatuses(
+          queue,
+          jobStatuses,
+          isLatest ? 'latest' : status,
+          searchEngine,
+          searchQuery,
+          jobsPerPage,
+          currentPage,
+          DEFAULT_MAX_SCAN_COUNT
+        );
+        jobs = searchResult.jobs;
+        pagination = searchResult.pagination;
+        searchMeta = searchResult.searchMeta;
+        // Override counts with search match counts so tabs reflect results
+        effectiveCounts = { ...effectiveCounts, ...searchResult.searchCounts } as Record<
+          Status,
+          number
+        >;
+      } else {
+        pagination = getPagination(status, counts, currentPage, jobsPerPage);
+        const rawJobs = isActiveQueue
+          ? await queue.getJobs(status, pagination.range.start, pagination.range.end)
+          : [];
+        jobs = rawJobs.filter(Boolean).map((job) => formatJob(job, queue));
+      }
 
       return {
         name: queueName,
         displayName: queue.getDisplayName() || undefined,
         description: queue.getDescription() || undefined,
         statuses: queue.getStatuses(),
-        counts: counts as Record<Status, number>,
-        jobs: jobs.filter(Boolean).map((job) => formatJob(job, queue)),
+        counts: effectiveCounts,
+        jobs,
         pagination,
         readOnlyMode: queue.readOnlyMode,
         allowRetries: queue.allowRetries,
@@ -117,6 +253,7 @@ async function getAppQueues(
         globalConcurrency,
         jobSchedulerCount,
         hasWorkers,
+        searchMeta,
       } satisfies AppQueue;
     })
   );

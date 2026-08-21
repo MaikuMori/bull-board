@@ -162,6 +162,20 @@
       "YES": "예",
       "NO": "아니오"
     },
+    "SEARCH": {
+      "PLACEHOLDER": "Search jobs... (Enter to search)",
+      "BUTTON": "Search",
+      "INCOMPLETE_RESULTS": "Results may be incomplete. Scanned {{scanned}} jobs.",
+      "NO_RESULTS": "No jobs match your search.",
+      "CLEAR": "Clear search",
+      "HELP_TITLE": "Search syntax",
+      "HELP_TEXT": "text search across all fields",
+      "HELP_ID": "search by job ID",
+      "HELP_DATA": "search nested job data",
+      "HELP_ERROR": "search error / failed reason",
+      "HELP_RETURN": "search return value",
+      "HELP_COMBINE": "combine with AND / OR"
+    },
     "SCHEDULERS_LINK": "스케줄러 ({{count}})",
     "WORKERS": {
       "TITLE": "연결된 워커",

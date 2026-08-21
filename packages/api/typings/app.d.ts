@@ -358,6 +358,12 @@ export interface ObliterateOptions {
   force?: boolean;
 }
 
+export interface SearchMeta {
+  query: string;
+  scannedCount: number;
+  hasMore: boolean;
+}
+
 export interface AppQueue {
   delimiter: string;
   name: string;
@@ -380,6 +386,7 @@ export interface AppQueue {
    * Redis provider may block `CLIENT LIST`, or `showWorkers` may be off.
    */
   hasWorkers: boolean | null;
+  searchMeta?: SearchMeta;
 }
 
 export type HTTPMethod = 'get' | 'post' | 'put' | 'patch';

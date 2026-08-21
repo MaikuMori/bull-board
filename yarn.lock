@@ -478,6 +478,7 @@ __metadata:
     bullmq-v6: "npm:bullmq@^6"
     ioredis: "npm:^6.0.0"
     jest: "npm:^30.4.2"
+    liqe: "npm:^3.8.0"
     pg: "npm:^8.23.0"
     redis-info: "npm:^3.1.0"
     supertest: "npm:^7.2.2"
@@ -10720,6 +10721,16 @@ __metadata:
   languageName: node
   linkType: hard
 
+"liqe@npm:^3.8.0":
+  version: 3.8.7
+  resolution: "liqe@npm:3.8.7"
+  dependencies:
+    nearley: "npm:^2.20.1"
+    ts-error: "npm:^1.0.6"
+  checksum: 10c0/17829a522cc367a92eee737494f5b92db4e5bc18b1c3cc6217bc4d20296f84cb33fd3abdff10cdc83678496f65eca008f6608304b28f2ca4f102775afbee6aed
+  languageName: node
+  linkType: hard
+
 "listr2@npm:^8.2.5":
   version: 8.3.3
   resolution: "listr2@npm:8.3.3"
@@ -15513,6 +15524,13 @@ __metadata:
     "@typescript/native-preview":
       optional: true
   checksum: 10c0/f2c1f6dd465354d922161fbf6a8372ee8dfde38b5256b04369a4ffdb0486322dcc957e521b1cc3956d6c55ecf30142988b21832316d3449421a5b0c425d782ab
+  languageName: node
+  linkType: hard
+
+"ts-error@npm:^1.0.6":
+  version: 1.0.6
+  resolution: "ts-error@npm:1.0.6"
+  checksum: 10c0/c46994b0b88eae75d676ab18edcdb3e6c309abb39d8169c2d15286d10f4fc7bfc58c537a81f3efe24701e840247b5e79ac8e21a7335327811a07cfc33f69a72f
   languageName: node
   linkType: hard
 

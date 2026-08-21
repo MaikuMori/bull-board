@@ -5,6 +5,7 @@ export interface QueuesQueryParams {
   status: Status | undefined;
   page: string;
   jobsPerPage: number;
+  search: string | undefined;
 }
 
 export const queryKeys = {
